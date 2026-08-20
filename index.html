@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Artifacts</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e6e6e6;
+      min-height: 100vh;
+    }
+    .hero {
+      text-align: center;
+      padding: 4rem 1.5rem 2rem;
+      background: linear-gradient(180deg, #161b2a 0%, #0f1117 100%);
+      border-bottom: 1px solid #232838;
+    }
+    .hero h1 { font-size: 2.4rem; letter-spacing: -0.5px; }
+    .hero h1 span { color: #7c9cff; }
+    .hero p { margin-top: 0.6rem; color: #9aa3b5; }
+    .controls {
+      max-width: 900px;
+      margin: 1.5rem auto 0;
+      padding: 0 1.5rem;
+    }
+    input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid #2a3040;
+      background: #161a26;
+      color: #e6e6e6;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus { border-color: #7c9cff; }
+    .grid {
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1.1rem;
+    }
+    .card {
+      background: #161a26;
+      border: 1px solid #232838;
+      border-radius: 12px;
+      padding: 1.2rem;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .card:hover { transform: translateY(-3px); border-color: #7c9cff; }
+    .card .icon {
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      background: #1f2740;
+      color: #7c9cff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; font-weight: 700;
+    }
+    .card .title { font-weight: 600; font-size: 1rem; }
+    .card .name { color: #7a8296; font-size: 0.8rem; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .empty {
+      text-align: center;
+      color: #7a8296;
+      padding: 4rem 1.5rem;
+      grid-column: 1 / -1;
+    }
+    .empty code { color: #7c9cff; }
+    .status { text-align: center; color: #7a8296; padding: 3rem 1.5rem; }
+    footer { text-align: center; color: #565e72; padding: 2rem 1.5rem 3rem; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <h1>Claude <span>Artifacts</span></h1>
+    <p>Koleksi file HTML dari Claude Artifacts</p>
+  </header>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Cari artifact...">
+  </div>
+
+  <main class="grid" id="grid">
+    <div class="status">Memuat daftar artifact...</div>
+  </main>
+
+  <footer>Auto-listed dari folder <code>artifacts/</code> · GitHub Pages</footer>
+
+  <script>
+    const GRID = document.getElementById("grid");
+    const SEARCH = document.getElementById("search");
+
+    async function loadArtifacts() {
+      try {
+        const res = await fetch("https://api.github.com/repos/tukangintip/claude-artifacts/contents/artifacts");
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        const files = Array.isArray(data) ? data.filter(f => f.type === "file" && f.name.endsWith(".html")) : [];
+        render(files);
+      } catch (e) {
+        GRID.innerHTML = '<div class="empty">Belum ada artifact.<br>Taruh file HTML di folder <code>artifacts/</code> lalu <code>git push</code>.</div>';
+      }
+    }
+
+    function render(files) {
+      if (!files.length) {
+        GRID.innerHTML = '<div class="empty">Belum ada artifact.<br>Taruh file HTML di folder <code>artifacts/</code> lalu <code>git push</code>.</div>';
+        return;
+      }
+      const q = SEARCH.value.trim().toLowerCase();
+      const filtered = files.filter(f => f.name.toLowerCase().includes(q));
+      if (!filtered.length) {
+        GRID.innerHTML = '<div class="empty">Tidak ditemukan artifact yang cocok.</div>';
+        return;
+      }
+      GRID.innerHTML = filtered.map(f => {
+        const label = f.name.replace(/\.html$/i, "").replace(/[-_]+/g, " ").trim() || f.name;
+        return '<a class="card" href="artifacts/' + f.name + '" target="_blank">' +
+                 '<div class="icon">' + label.charAt(0).toUpperCase() + '</div>' +
+                 '<div class="title">' + label + '</div>' +
+                 '<div class="name">' + f.name + '</div>' +
+               '</a>';
+      }).join("");
+    }
+
+    SEARCH.addEventListener("input", () => {
+      const empty = GRID.querySelector(".empty");
+      if (!empty) return;
+      fetch("https://api.github.com/repos/tukangintip/claude-artifacts/contents/artifacts")
+        .then(r => r.json())
+        .then(d => render(Array.isArray(d) ? d.filter(f => f.type === "file" && f.name.endsWith(".html")) : []))
+        .catch(() => {});
+    });
+
+    loadArtifacts();
+  </script>
+</body>
+</html>
